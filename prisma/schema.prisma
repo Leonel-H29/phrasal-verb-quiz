@@ -1,0 +1,74 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model BaseVerb {
+  id           String        @id @default(cuid())
+  verb         String        @unique
+  slug         String        @unique
+  description  String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  phrasalVerbs PhrasalVerb[]
+}
+
+model PhrasalVerb {
+  id          String     @id @default(cuid())
+  phrase      String     @unique
+  definition  String
+  example     String
+  difficulty  Difficulty @default(BEGINNER)
+  baseVerbId  String
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  baseVerb    BaseVerb   @relation(fields: [baseVerbId], references: [id], onDelete: Cascade)
+  questions   Question[]
+}
+
+model Question {
+  id            String       @id @default(cuid())
+  questionType  QuestionType
+  questionText  String
+  correctAnswer String
+  explanation   String?
+  difficulty    Difficulty   @default(BEGINNER)
+  phrasalVerbId String
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  phrasalVerb   PhrasalVerb  @relation(fields: [phrasalVerbId], references: [id], onDelete: Cascade)
+  options       Option[]
+}
+
+model Option {
+  id         String   @id @default(cuid())
+  text       String
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
+
+model QuizSession {
+  id          String      @id @default(cuid())
+  baseVerbId  String
+  score       Int         @default(0)
+  totalQuestions Int      @default(0)
+  completed   Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+enum QuestionType {
+  FILL_IN_BLANK
+  MULTIPLE_CHOICE
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
